@@ -5032,12 +5032,23 @@
 
   // src/scenes/GameScene.ts
   var STAGE_W = 540;
-  var STAGE_H = 960;
+  var _vpW = typeof window !== "undefined" ? Math.max(320, window.innerWidth || 540) : 540;
+  var _vpH = typeof window !== "undefined" ? Math.max(568, window.innerHeight || 960) : 960;
+  var _isPortraitMobile = _vpH > _vpW && _vpW <= 768;
+  var STAGE_H = _isPortraitMobile ? Math.round(Math.max(960, Math.min(1220, STAGE_W * (_vpH / _vpW)))) : 960;
+  var _extraH = Math.max(0, STAGE_H - 960);
   var CANVAS_DPR = Math.min(Math.max(typeof window !== "undefined" ? (window.devicePixelRatio || 1) : 1, 2), 3);
-  var SHELF_TOP = 176;
-  var SHELF_BOTTOM = 772;
-  var CHECKOUT_TOP = 840;
-  var HORIZON_Y = 944;
+  var CHECKOUT_TOP = STAGE_H - 120;
+  var HORIZON_Y = STAGE_H - 16;
+  var _availShelfTop = 176 + Math.round(_extraH * 0.16);
+  var _availShelfBottom = CHECKOUT_TOP - 74;
+  var _availShelfMid = Math.max(596, _availShelfBottom - _availShelfTop);
+  var _expandedShelfH = _extraH > 20 ? Math.min(_availShelfMid - 16, Math.round(596 + _extraH * 0.50)) : 596;
+  var SHELF_TOP = _extraH > 20 ? Math.round(_availShelfTop + (_availShelfMid - _expandedShelfH) / 2) : 176;
+  var SHELF_BOTTOM = SHELF_TOP + _expandedShelfH;
+  if (typeof window !== "undefined") {
+    window.__GAME_LAYOUT = { STAGE_W, STAGE_H, SHELF_TOP, SHELF_BOTTOM, CHECKOUT_TOP, HORIZON_Y };
+  }
   var GOLD_TARGET_X = 78;
   var GOLD_TARGET_Y = 42;
   var OPENING_ENTRANCE_SEC = 0.72;
@@ -5819,12 +5830,13 @@
       const availTotalH = SHELF_BOTTOM - SHELF_TOP - 14 - 5;
       const overheadH = awningH + topRailH + bottomRailH;
       const maxRowsH = availTotalH - overheadH;
-      const rowH = Math.min(166, Math.floor(maxRowsH / rows));
+      const maxRowCap = _extraH > 20 ? 196 : 166;
+      const rowH = Math.min(maxRowCap, Math.floor(maxRowsH / rows));
       const cavityH = rowH - ledgeH;
       const innerH = rowH * rows;
       const shelfH = innerH + overheadH;
       const extraH = Math.max(0, SHELF_BOTTOM - SHELF_TOP - (shelfH + 5));
-      const shelfY = SHELF_TOP + Math.min(16, Math.floor(extraH * 0.22));
+      const shelfY = SHELF_TOP + Math.floor(extraH * 0.5);
       const innerX = shelfX + framePadX;
       const innerY = shelfY + awningH + topRailH;
       this.shelfUnitRect = {

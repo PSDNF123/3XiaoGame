@@ -5450,6 +5450,116 @@
       outline: 1px solid transparent;
     }
   </style>
+
+  <style id="v103-layout-polish">
+    /* === 1. Lobby Locked-Ratio Shared Scene Stage (Zero double-window ghosting / zero misalignment) === */
+    #home-lobby {
+      background: linear-gradient(180deg, #4D3225 0%, #4D3225 32%, #774E36 72%, #67412F 100%) !important;
+    }
+
+    .lobby-scene-viewport {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: linear-gradient(180deg, #4D3225 0%, #4D3225 34%, #774E36 72%, #67412F 100%);
+    }
+
+    #lobby-shop-stage.lobby-shop-stage {
+      flex: none !important;
+      width: 100%;
+      aspect-ratio: 9 / 13.68;
+      max-height: 100%;
+      max-width: 100%;
+      position: relative;
+      margin: auto 0;
+      overflow: hidden;
+      isolation: isolate;
+      background: #4D3225;
+    }
+
+    /* Background image locked 1:1 with stage coordinate system (top 85.5% of 1080x1920 matches all calibrated percentages) */
+    #lobby-shop-stage .shop-panoramic-bg {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      object-position: center top !important;
+    }
+
+    /* === 2. Bind Facility Nameplates directly above each fridge/shelf & keep clear of 福 / 24H ornaments === */
+    .wall-ornament.left-fu {
+      top: 23.6% !important;
+      height: 12.2% !important;
+    }
+    .wall-ornament.right-sign {
+      top: 24.0% !important;
+      height: 12.0% !important;
+    }
+
+    .lobby-fridge {
+      height: 17.6% !important;
+    }
+    .lobby-fridge.fridge-count-2.fridge-unit-1,
+    .lobby-fridge.fridge-count-2.fridge-unit-2 {
+      height: 16.6% !important;
+    }
+
+    .lobby-snack-shelf {
+      height: 16.6% !important;
+    }
+    .lobby-snack-shelf.shelf-count-2.snack-unit-1,
+    .lobby-snack-shelf.shelf-count-2.snack-unit-2 {
+      height: 15.6% !important;
+    }
+
+    .lobby-fridge .prop-sign-tag,
+    .lobby-snack-shelf .prop-sign-tag {
+      position: absolute !important;
+      top: auto !important;
+      bottom: 100% !important;
+      margin-bottom: 4px !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      z-index: 15 !important;
+    }
+
+    .lobby-fridge.fridge-count-2.fridge-unit-1 .prop-sign-tag,
+    .lobby-snack-shelf.shelf-count-2.snack-unit-1 .prop-sign-tag {
+      left: 102% !important;
+      top: auto !important;
+      bottom: 100% !important;
+      margin-bottom: 4px !important;
+    }
+
+    /* === 3. Relocate Combo Capsule to the right of Event/Status Banner (Never blocks 2-Star marker) === */
+    .event-combo-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 26px;
+    }
+    .event-combo-row .event-banner {
+      flex: 1;
+      min-width: 0;
+      width: auto;
+    }
+    .event-combo-row .combo-capsule {
+      position: relative !important;
+      top: auto !important;
+      left: auto !important;
+      transform: none !important;
+      flex-shrink: 0;
+      padding: 3px 10px 5px;
+      font-size: 11.5px;
+      line-height: 1.2;
+    }
+  </style>
 </head>
 <body>
   <div id="game-stage">
@@ -5500,17 +5610,19 @@
           <div id="star-progress-pct" class="star-progress-pct">0%</div>
         </div>
 
-        <div id="combo-capsule" class="combo-capsule hidden">
-          <span id="combo-text"><img class="ui-ico" src="assets/icons/fire.png" width="14" height="14" style="width:14px;height:14px;" alt=""> 2连击 ×1.30</span>
-          <div class="combo-decay-track"><div id="combo-decay-fill" class="combo-decay-fill"></div></div>
-        </div>
-
-        <div id="event-banner" class="event-banner idle">
-          <div class="event-main-group" style="display:flex;align-items:center;gap:6px;min-width:0;">
-            <span id="event-icon"><span class="event-idle-dot" aria-hidden="true"></span></span>
-            <span id="event-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">稳步营业中</span>
+        <div class="event-combo-row">
+          <div id="event-banner" class="event-banner idle">
+            <div class="event-main-group" style="display:flex;align-items:center;gap:6px;min-width:0;">
+              <span id="event-icon"><span class="event-idle-dot" aria-hidden="true"></span></span>
+              <span id="event-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">稳步营业中</span>
+            </div>
+            <span id="event-timer"></span>
           </div>
-          <span id="event-timer"></span>
+
+          <div id="combo-capsule" class="combo-capsule hidden">
+            <span id="combo-text"><img class="ui-ico" src="assets/icons/fire.png" width="14" height="14" style="width:14px;height:14px;" alt=""> 2连击 ×1.30</span>
+            <div class="combo-decay-track"><div id="combo-decay-fill" class="combo-decay-fill"></div></div>
+          </div>
         </div>
       </div>
 
@@ -5615,7 +5727,8 @@
         </div>
       </div>
 
-      <!-- CENTRAL INTERACTIVE XIANXIA SHOP -->
+      <!-- CENTRAL INTERACTIVE XIANXIA SHOP (Shared Locked-Ratio Scene Stage) -->
+      <div id="lobby-scene-viewport" class="lobby-scene-viewport">
       <div id="lobby-shop-stage" class="lobby-shop-stage">
         <img class="shop-panoramic-bg" src="assets/backgrounds/xianxia_shop_panoramic_bg.jpg" alt="逍遥仙货坊全景">
         <div class="shop-sunbeams-overlay" aria-hidden="true"></div>
@@ -5735,6 +5848,8 @@
             <span id="lobby-idle-claim-sub" class="idle-claim-sub">100灵石 + 1星 + 道具</span>
           </span>
         </button>
+      </div>
+
       </div>
 
       <!-- BOTTOM NAVIGATION BAR -->
@@ -6201,10 +6316,31 @@
         var stage = document.getElementById("game-stage");
         var mount = document.getElementById("phaser-mount");
         var propBar = document.getElementById("prop-bar");
+
+        /* Also lock lobby shared scene-stage cleanly inside .lobby-scene-viewport */
+        var lobbyVp = document.getElementById("lobby-scene-viewport");
+        var lobbyStage = document.getElementById("lobby-shop-stage");
+        if (lobbyVp && lobbyStage) {
+          var vpW = lobbyVp.clientWidth;
+          var vpH = lobbyVp.clientHeight;
+          if (vpW > 0 && vpH > 0) {
+            var lobbyRatio = 9 / 13.68;
+            var lW = vpW;
+            var lH = lW / lobbyRatio;
+            if (lH > vpH) {
+              lH = vpH;
+              lW = lH * lobbyRatio;
+            }
+            lobbyStage.style.width = Math.round(lW) + "px";
+            lobbyStage.style.height = Math.round(lH) + "px";
+          }
+        }
+
         if (!stage || !mount) return;
         var canvas = mount.querySelector("canvas");
         if (!canvas) return;
 
+        var layout = window.__GAME_LAYOUT || { STAGE_W: 540, STAGE_H: 960, SHELF_BOTTOM: 772, CHECKOUT_TOP: 840 };
         var stageRect = stage.getBoundingClientRect();
         var mountStyle = window.getComputedStyle(mount);
         var bottomInset = parseFloat(mountStyle.bottom) || 0;
@@ -6212,7 +6348,7 @@
         var availH = Math.max(100, stageRect.height - bottomInset);
         if (availW <= 0 || availH <= 0) return;
 
-        var targetRatio = 9 / 16;
+        var targetRatio = layout.STAGE_W / layout.STAGE_H;
         var drawW = availW;
         var drawH = drawW / targetRatio;
         if (drawH > availH) {
@@ -6231,8 +6367,11 @@
           if (mountRect.height > 0) {
             var offsetTop = mountRect.top - stageRect.top;
             var offsetLeft = mountRect.left - stageRect.left;
-            propBar.style.top = (offsetTop + mountRect.height * 0.805).toFixed(1) + "px";
-            propBar.style.height = (mountRect.height * 0.068).toFixed(1) + "px";
+            var scaleY = mountRect.height / layout.STAGE_H;
+            var gapMidY = (layout.SHELF_BOTTOM + layout.CHECKOUT_TOP) * 0.5;
+            var barH = Math.max(44, Math.min(56, 62 * scaleY));
+            propBar.style.top = (offsetTop + gapMidY * scaleY - barH * 0.5).toFixed(1) + "px";
+            propBar.style.height = barH.toFixed(1) + "px";
             propBar.style.left = (offsetLeft + 10).toFixed(1) + "px";
             propBar.style.width = Math.max(120, mountRect.width - 20).toFixed(1) + "px";
             propBar.style.right = "auto";
@@ -6259,10 +6398,11 @@
 
       if (typeof ResizeObserver === "function") {
         window.addEventListener("DOMContentLoaded", function () {
+          var ro = new ResizeObserver(syncPlayfieldLayout);
           var stage = document.getElementById("game-stage");
-          if (stage) {
-            new ResizeObserver(syncPlayfieldLayout).observe(stage);
-          }
+          if (stage) ro.observe(stage);
+          var lobbyVp = document.getElementById("lobby-scene-viewport");
+          if (lobbyVp) ro.observe(lobbyVp);
           syncPlayfieldLayout();
         });
       }

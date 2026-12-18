@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>我在修仙界开小卖铺</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F5C04E' stroke='%236E4B2E' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23FFFDF8'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="assets/icons/app_icon.png">
   <style>
     @font-face {
       font-family: 'VarelaRound';
@@ -5306,6 +5306,150 @@
       font-weight: 700;
     }
   </style>
+
+  <style id="fullscreen-safearea-aa">
+    :root {
+      --safe-top: max(12px, env(safe-area-inset-top, 0px), var(--android-safe-top, 0px));
+      --safe-bottom: max(10px, env(safe-area-inset-bottom, 0px), var(--android-safe-bottom, 0px));
+    }
+
+    /* 1. Global smooth image rendering (remove any pixelated/crisp-edges artifacting) */
+    img, canvas, svg {
+      image-rendering: auto !important;
+    }
+
+    /* 2. Fullscreen flex vertical layout on mobile/portrait (eliminate top/bottom letterbox gaps) */
+    #game-stage {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (orientation: portrait), (max-width: 768px) {
+      html, body {
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        background: #F5E8D3;
+      }
+      #game-stage {
+        position: relative;
+        width: 100vw;
+        height: 100dvh;
+        top: 0;
+        left: 0;
+        transform: none;
+        margin: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background: linear-gradient(180deg, #F5E8D3 0%, #FBF8F1 18%, #FBF8F1 89%, #CFA062 89%, #BE8B4E 100%);
+      }
+    }
+
+    /* 3. Safe-area top & bottom seamless extension (notch / punch-hole & gesture bar) */
+    #top-hud {
+      height: auto;
+      min-height: calc(52px + var(--safe-top));
+      padding: var(--safe-top) 12px 6px;
+      background: linear-gradient(180deg, #F5E8D3 0%, #EAD6B8 100%);
+    }
+
+    #star-bar-strip {
+      height: auto;
+      min-height: 68px;
+      padding: 6px 14px 4px;
+    }
+
+    #cover-screen {
+      padding: max(18px, var(--safe-top)) 22px max(24px, var(--safe-bottom));
+    }
+
+    .lobby-top-bar {
+      height: auto;
+      min-height: calc(54px + var(--safe-top));
+      padding: var(--safe-top) 10px 6px;
+    }
+
+    .lobby-shop-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shop-panoramic-bg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+    }
+
+    .lobby-bottom-nav {
+      height: auto;
+      min-height: calc(84px + var(--safe-bottom));
+      padding: 8px 8px var(--safe-bottom);
+      flex-shrink: 0;
+    }
+
+    /* 4. Prevent in-game shelf stretching: keep Phaser mount exact 9:16 above bottom safe-area wood floor */
+    #game-stage {
+      background: linear-gradient(180deg, #F5E8D3 0%, #FBF8F1 18%, #FBF8F1 89%, #CFA062 89%, #BE8B4E 100%);
+    }
+
+    #phaser-mount {
+      position: absolute;
+      left: 50%;
+      bottom: var(--safe-bottom);
+      top: auto;
+      right: auto;
+      transform: translateX(-50%);
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    #phaser-mount canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      margin: 0 !important;
+      touch-action: none;
+    }
+
+    /* 5. Lock item/UI icon aspect ratio + Android WebView GPU anti-aliasing for small icons & rotated badges */
+    .ui-ico,
+    .pill-icon-img,
+    .up-pill-mini-icon img,
+    .rogue-card-icon,
+    .npc-bubble-ico,
+    .prop-btn img,
+    .nav-btn img,
+    .lobby-fridge img,
+    .lobby-shelf img,
+    .lobby-furnace img,
+    .lobby-counter-img {
+      object-fit: contain;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform: translateZ(0);
+      outline: 1px solid transparent;
+    }
+
+    /* Anti-alias rotated stickers / stamps / ribbons / cards without overriding their rotate() */
+    .stamp-badge,
+    .rarity-tag,
+    .prop-sign-tag,
+    .gacha-card,
+    .gacha-back-img,
+    .new-badge,
+    .badge-pill {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      outline: 1px solid transparent;
+    }
+  </style>
 </head>
 <body>
   <div id="game-stage">
@@ -6049,5 +6193,80 @@
   <script src="dist/bundle.js"></script>
   <script src="app-meta.js"></script>
   <script src="updater.js"></script>
+
+  <script id="fullscreen-viewport-sync">
+    (function () {
+      "use strict";
+      function syncPlayfieldLayout() {
+        var stage = document.getElementById("game-stage");
+        var mount = document.getElementById("phaser-mount");
+        var propBar = document.getElementById("prop-bar");
+        if (!stage || !mount) return;
+        var canvas = mount.querySelector("canvas");
+        if (!canvas) return;
+
+        var stageRect = stage.getBoundingClientRect();
+        var mountStyle = window.getComputedStyle(mount);
+        var bottomInset = parseFloat(mountStyle.bottom) || 0;
+        var availW = stageRect.width;
+        var availH = Math.max(100, stageRect.height - bottomInset);
+        if (availW <= 0 || availH <= 0) return;
+
+        var targetRatio = 9 / 16;
+        var drawW = availW;
+        var drawH = drawW / targetRatio;
+        if (drawH > availH) {
+          drawH = availH;
+          drawW = drawH * targetRatio;
+        }
+        mount.style.width = Math.round(drawW) + "px";
+        mount.style.height = Math.round(drawH) + "px";
+
+        if (typeof window.__phaserScaleRefresh === "function") {
+          window.__phaserScaleRefresh();
+        }
+
+        if (propBar) {
+          var mountRect = mount.getBoundingClientRect();
+          if (mountRect.height > 0) {
+            var offsetTop = mountRect.top - stageRect.top;
+            var offsetLeft = mountRect.left - stageRect.left;
+            propBar.style.top = (offsetTop + mountRect.height * 0.805).toFixed(1) + "px";
+            propBar.style.height = (mountRect.height * 0.068).toFixed(1) + "px";
+            propBar.style.left = (offsetLeft + 10).toFixed(1) + "px";
+            propBar.style.width = Math.max(120, mountRect.width - 20).toFixed(1) + "px";
+            propBar.style.right = "auto";
+          }
+        }
+      }
+
+      window.addEventListener("resize", syncPlayfieldLayout);
+      window.addEventListener("orientationchange", function () {
+        setTimeout(syncPlayfieldLayout, 120);
+      });
+      window.__syncPlayfieldLayout = syncPlayfieldLayout;
+
+      var observer = new MutationObserver(function () {
+        var mount = document.getElementById("phaser-mount");
+        if (mount && mount.querySelector("canvas")) {
+          syncPlayfieldLayout();
+          setTimeout(syncPlayfieldLayout, 150);
+          setTimeout(syncPlayfieldLayout, 500);
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+
+      if (typeof ResizeObserver === "function") {
+        window.addEventListener("DOMContentLoaded", function () {
+          var stage = document.getElementById("game-stage");
+          if (stage) {
+            new ResizeObserver(syncPlayfieldLayout).observe(stage);
+          }
+          syncPlayfieldLayout();
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

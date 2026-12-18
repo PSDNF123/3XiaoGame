@@ -4045,7 +4045,7 @@
     skin: "#FDE3CB",
     blush: "#F4A68C"
   };
-  var DPR = 2;
+  var DPR = Math.min(Math.max(typeof window !== "undefined" ? (window.devicePixelRatio || 2) : 2, 2), 3);
   function drawRoundedRectPath(ctx, x, y, w, h, r) {
     const radius = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -4062,11 +4062,13 @@
   }
   function createHiDpiCanvas(scene, key, logicalW, logicalH, draw) {
     if (scene.textures.exists(key)) return;
-    const tex = scene.textures.createCanvas(key, logicalW * DPR, logicalH * DPR);
+    const tex = scene.textures.createCanvas(key, Math.round(logicalW * DPR), Math.round(logicalH * DPR));
     if (!tex) return;
     const ctx = tex.getContext();
     ctx.save();
-    ctx.scale(DPR, DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     draw(ctx, logicalW, logicalH);
@@ -5031,6 +5033,7 @@
   // src/scenes/GameScene.ts
   var STAGE_W = 540;
   var STAGE_H = 960;
+  var CANVAS_DPR = Math.min(Math.max(typeof window !== "undefined" ? (window.devicePixelRatio || 1) : 1, 2), 3);
   var SHELF_TOP = 176;
   var SHELF_BOTTOM = 772;
   var CHECKOUT_TOP = 840;
@@ -5194,6 +5197,15 @@
     create() {
       this.sceneCreated = true;
       this.dragState = null;
+      if (this.cameras && this.cameras.main && CANVAS_DPR !== 1) {
+        this.cameras.main.setZoom(CANVAS_DPR);
+        this.cameras.main.centerOn(STAGE_W / 2, STAGE_H / 2);
+      }
+      if (!this._hiDpiTextWrapped && this.add && typeof this.add.text === "function") {
+        this._hiDpiTextWrapped = true;
+        const _origAddText = this.add.text.bind(this.add);
+        this.add.text = (x, y, text, style) => _origAddText(x, y, text, Object.assign({ resolution: CANVAS_DPR }, style));
+      }
       this.customers = [];
       this.refillAnimCabs.clear();
       this.pendingRefillMatchChecks.clear();
@@ -6681,11 +6693,25 @@
       drawSingleChute("left", this.leftChuteRect);
       drawSingleChute("right", this.rightChuteRect);
     }
+    getLogicalPointer(pointer) {
+      const canvas = this.game && this.game.canvas;
+      const ev = pointer && pointer.event;
+      if (canvas && ev) {
+        const rect = canvas.getBoundingClientRect();
+        const src = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]) || ev;
+        if (rect.width > 0 && rect.height > 0 && typeof src.clientX === "number" && typeof src.clientY === "number") {
+          return {
+            x: (src.clientX - rect.left) / rect.width * STAGE_W,
+            y: (src.clientY - rect.top) / rect.height * STAGE_H
+          };
+        }
+      }
+      return { x: pointer.x / CANVAS_DPR, y: pointer.y / CANVAS_DPR };
+    }
     handlePointerDown(pointer) {
       if (this.screen !== "playing" || this.openingEntranceActive || this.openingFlashActive) return;
       if (this.dragState) return;
-      const px = pointer.x;
-      const py = pointer.y;
+      const { x: px, y: py } = this.getLogicalPointer(pointer);
       if (this.dayType === "stock_in") {
         const pad = 5;
         for (let s = 0; s < this.truckSlotRects.length; s++) {
@@ -6790,17 +6816,19 @@
     }
     handlePointerMove(pointer) {
       if (!this.dragState) return;
-      this.dragState.sprite.setPosition(pointer.x, pointer.y - 14);
+      const { x: px, y: py } = this.getLogicalPointer(pointer);
+      this.dragState.sprite.setPosition(px, py - 14);
     }
     handlePointerUp(pointer) {
       if (!this.dragState) return;
+      const { x: px, y: py } = this.getLogicalPointer(pointer);
       const drag = this.dragState;
       const isFromTruck = typeof drag.fromTruckSlot === "number";
       const isFromChute = Boolean(drag.fromChute);
       const isFromExternal = isFromTruck || isFromChute;
       this.dragState = null;
       this.highlightGraphics.clear();
-      const droppedInChuteArea = this.dayType === "unload" && (this.isPointInChuteRect(pointer.x, pointer.y, this.leftChuteRect) || this.isPointInChuteRect(pointer.x, pointer.y, this.rightChuteRect));
+      const droppedInChuteArea = this.dayType === "unload" && (this.isPointInChuteRect(px, py, this.leftChuteRect) || this.isPointInChuteRect(px, py, this.rightChuteRect));
       let targetCab = -1;
       let targetSlot = -1;
       const pad = 6;
@@ -6809,7 +6837,7 @@
           const cab = this.cabinets[i];
           const rect = this.cabinetRects[i];
           if (!rect || cab.lockedMatchesLeft > 0) continue;
-          if (pointer.x >= rect.x - pad && pointer.x <= rect.x + rect.w + pad && pointer.y >= rect.y - pad && pointer.y <= rect.y + rect.h + pad) {
+          if (px >= rect.x - pad && px <= rect.x + rect.w + pad && py >= rect.y - pad && py <= rect.y + rect.h + pad) {
             const firstEmpty = cab.layers[0].indexOf(null);
             if (isFromExternal || i !== drag.fromCabIndex) {
               if (firstEmpty !== -1) {
@@ -6817,7 +6845,7 @@
                 targetSlot = firstEmpty;
               }
             } else {
-              const hoverSlot = Math.max(0, Math.min(2, Math.floor((pointer.x - rect.x) / rect.slotW)));
+              const hoverSlot = Math.max(0, Math.min(2, Math.floor((px - rect.x) / rect.slotW)));
               if (hoverSlot !== drag.fromSlotIndex && cab.layers[0][hoverSlot] === null) {
                 targetCab = i;
                 targetSlot = hoverSlot;
@@ -6826,7 +6854,7 @@
             break;
           }
         }
-        if (targetCab === -1 && pointer.y >= SHELF_TOP - 24 && pointer.y <= SHELF_BOTTOM + 24) {
+        if (targetCab === -1 && py >= SHELF_TOP - 24 && py <= SHELF_BOTTOM + 24) {
           let bestDist = 52;
           for (let i = 0; i < this.cabinets.length; i++) {
             const cab = this.cabinets[i];
@@ -6836,7 +6864,7 @@
             if (firstEmpty === -1) continue;
             for (let s = 0; s < 3; s++) {
               if (cab.layers[0][s] !== null) continue;
-              const dist = Math.hypot(pointer.x - rect.slotCentersX[s], pointer.y - rect.slotCenterY);
+              const dist = Math.hypot(px - rect.slotCentersX[s], py - rect.slotCenterY);
               if (dist < bestDist) {
                 bestDist = dist;
                 targetCab = i;
@@ -6846,7 +6874,7 @@
           }
         }
       } else if (!isFromChute) {
-        this.popWorldText(pointer.x, Math.max(SHELF_TOP + 24, pointer.y - 20), "\u4E0D\u53EF\u653E\u56DE\u6ED1\u9053", "#FFE066");
+        this.popWorldText(px, Math.max(SHELF_TOP + 24, py - 20), "\u4E0D\u53EF\u653E\u56DE\u6ED1\u9053", "#FFE066");
       }
       if (targetCab !== -1 && (isFromExternal || targetCab !== drag.fromCabIndex || targetSlot !== drag.fromSlotIndex)) {
         drag.sprite.destroy();
@@ -10178,6 +10206,8 @@
           canvas.height = maxH;
           const ctx = canvas.getContext("2d");
           if (!ctx) return;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
           const scale = Math.max(maxW / img.width, maxH / img.height);
           const sw = maxW / scale;
           const sh = maxH / scale;
@@ -12490,8 +12520,8 @@
     const phaserGame = new import_phaser2.default.Game({
       type: import_phaser2.default.AUTO,
       parent: "phaser-mount",
-      width: STAGE_W,
-      height: STAGE_H,
+      width: Math.round(STAGE_W * CANVAS_DPR),
+      height: Math.round(STAGE_H * CANVAS_DPR),
       backgroundColor: "#FBF8F1",
       audio: { noAudio: true },
       scale: {
@@ -12500,11 +12530,19 @@
       },
       render: {
         antialias: true,
+        antialiasGL: true,
+        roundPixels: false,
         powerPreference: "high-performance",
-        mipmapFilter: "LINEAR"
+        mipmapFilter: "LINEAR_MIPMAP_LINEAR"
       },
       scene: [scene]
     });
+    window.__phaserScaleRefresh = () => {
+      try {
+        phaserGame.scale.refresh();
+      } catch (_e) {
+      }
+    };
     phaserGame.events.once("ready", () => {
       const canvas = phaserGame.canvas;
       if (canvas) {

@@ -1,0 +1,21 @@
+{
+  "name": "xianxia-shop-app",
+  "version": "1.0.0",
+  "versionCode": 10000,
+  "private": true,
+  "description": "我在修仙界开小卖铺 - Android Capacitor 独立打包版（含性能优化与 GitHub 自动检查更新）",
+  "scripts": {
+    "serve": "py serve.py 8080 --open",
+    "version:sync": "node scripts/sync-version.mjs",
+    "cap:sync": "node scripts/sync-version.mjs && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

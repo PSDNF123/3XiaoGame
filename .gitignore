@@ -1,0 +1,25 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Android build artifacts & local secrets
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/
+android/.idea/
+*.iml
+*.keystore
+*.jks
+*.base64.txt
+keystore.properties
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+*.rar
+*.zip

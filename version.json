@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "versionCode": 10000,
+  "notes": "首发安卓独立打包版：内置渲染性能优化、本地离线存档与自动检查更新。",
+  "apkUrl": "",
+  "mirrorUrls": [],
+  "releaseUrl": "",
+  "sha256": "",
+  "size": 0,
+  "publishedAt": "2026-12-18T00:00:00Z"
+}

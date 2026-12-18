@@ -1,0 +1,15 @@
+{
+  "appId": "com.xianxiashop.app",
+  "appName": "我在修仙界开小卖铺",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#EFE9DD"
+  }
+}

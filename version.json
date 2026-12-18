@@ -4,8 +4,10 @@
   "notes": "feat: 前端渲染卡顿优化 + Android Capacitor 工程 + 自动检查更新",
   "apkUrl": "https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.0/XianxiaShop-v1.0.0.apk",
   "mirrorUrls": [
-    "https://ghfast.top/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.0/XianxiaShop-v1.0.0.apk",
-    "https://gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.0/XianxiaShop-v1.0.0.apk"
+    "https://gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.0/XianxiaShop-v1.0.0.apk",
+    "https://gh-proxy.org/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.0/XianxiaShop-v1.0.0.apk",
+    "https://edgeone.gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.0/XianxiaShop-v1.0.0.apk",
+    "https://wget.la/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.0/XianxiaShop-v1.0.0.apk"
   ],
   "releaseUrl": "https://github.com/PSDNF123/3XiaoGame/releases/tag/v1.0.0",
   "sha256": "c661da25a5a67d5fbc4a119cde57ff651b5579148fdb0ddb76ac3cf1beb93a19",

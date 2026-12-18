@@ -122,6 +122,10 @@
     var sources = [
       {
         kind: "manifest",
+        url: "https://fastly.jsdelivr.net/gh/" + owner + "/" + repo + "@" + branch + "/version.json?t=" + ts
+      },
+      {
+        kind: "manifest",
         url: "https://cdn.jsdelivr.net/gh/" + owner + "/" + repo + "@" + branch + "/version.json?t=" + ts
       }
     ];

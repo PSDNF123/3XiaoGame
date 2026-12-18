@@ -181,8 +181,10 @@ jobs:
               notes: process.env.RELEASE_NOTES.trim(),
               apkUrl,
               mirrorUrls: [
-                `https://ghfast.top/${apkUrl}`,
-                `https://gh-proxy.com/${apkUrl}`
+                `https://gh-proxy.com/${apkUrl}`,
+                `https://gh-proxy.org/${apkUrl}`,
+                `https://edgeone.gh-proxy.com/${apkUrl}`,
+                `https://wget.la/${apkUrl}`
               ],
               releaseUrl: `https://github.com/${repo}/releases/tag/${tag}`,
               sha256: process.env.APK_SHA256,

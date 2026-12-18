@@ -8,7 +8,9 @@ window.XIANXIA_APP_META = {
   githubBranch: "main",
   /* 国内下载/检查更新加速镜像前缀（按顺序自动回退，最后直连 GitHub） */
   mirrorPrefixes: [
-    "https://ghfast.top/",
-    "https://gh-proxy.com/"
+    "https://gh-proxy.com/",
+    "https://gh-proxy.org/",
+    "https://edgeone.gh-proxy.com/",
+    "https://wget.la/"
   ]
 };

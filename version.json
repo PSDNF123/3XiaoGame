@@ -1,16 +1,16 @@
 {
-  "version": "1.0.2",
-  "versionCode": 10002,
-  "notes": "v1.0.2：启用永久正式签名 + 启动即自动实时检查更新（无缓存延迟）",
-  "apkUrl": "https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk",
+  "version": "1.0.3",
+  "versionCode": 10003,
+  "notes": "v1.0.3：修复20:9全面屏大厅共享舞台对齐与设施标签位置、局内货柜垂直居中微扩、连击胶囊移至状态条右侧",
+  "apkUrl": "https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.3/XianxiaShop-v1.0.3.apk",
   "mirrorUrls": [
-    "https://gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk",
-    "https://gh-proxy.org/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk",
-    "https://edgeone.gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk",
-    "https://wget.la/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk"
+    "https://gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.3/XianxiaShop-v1.0.3.apk",
+    "https://gh-proxy.org/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.3/XianxiaShop-v1.0.3.apk",
+    "https://edgeone.gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.3/XianxiaShop-v1.0.3.apk",
+    "https://wget.la/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.3/XianxiaShop-v1.0.3.apk"
   ],
-  "releaseUrl": "https://github.com/PSDNF123/3XiaoGame/releases/tag/v1.0.2",
-  "sha256": "809b670229f98cf1868d6a9113d409b514dcf216eae541e030760a5bbe286463",
-  "size": 8399879,
-  "publishedAt": "2026-12-18T09:42:53.585Z"
+  "releaseUrl": "https://github.com/PSDNF123/3XiaoGame/releases/tag/v1.0.3",
+  "sha256": "17216d79fafbcd37210549d0ad421529179bc4b703072c19dcf1e711b3183b2c",
+  "size": 8401256,
+  "publishedAt": "2026-12-18T10:02:40.427Z"
 }

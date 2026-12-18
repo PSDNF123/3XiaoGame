@@ -1,16 +1,16 @@
 {
-  "version": "1.0.1",
-  "versionCode": 10001,
-  "notes": "v1.0.1：全面屏挖孔屏适配、高清抗锯齿渲染升级、替换全新小卖铺图标与启动页",
-  "apkUrl": "https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.1/XianxiaShop-v1.0.1.apk",
+  "version": "1.0.2",
+  "versionCode": 10002,
+  "notes": "v1.0.2：启用永久正式签名 + 启动即自动实时检查更新（无缓存延迟）",
+  "apkUrl": "https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk",
   "mirrorUrls": [
-    "https://gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.1/XianxiaShop-v1.0.1.apk",
-    "https://gh-proxy.org/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.1/XianxiaShop-v1.0.1.apk",
-    "https://edgeone.gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.1/XianxiaShop-v1.0.1.apk",
-    "https://wget.la/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.1/XianxiaShop-v1.0.1.apk"
+    "https://gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk",
+    "https://gh-proxy.org/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk",
+    "https://edgeone.gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk",
+    "https://wget.la/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.2/XianxiaShop-v1.0.2.apk"
   ],
-  "releaseUrl": "https://github.com/PSDNF123/3XiaoGame/releases/tag/v1.0.1",
-  "sha256": "30a144dad0991a576345a6e7d3ec78bc66cee963a3bce7bcfa46c9745f18be6d",
-  "size": 8399697,
-  "publishedAt": "2026-12-18T08:40:56.015Z"
+  "releaseUrl": "https://github.com/PSDNF123/3XiaoGame/releases/tag/v1.0.2",
+  "sha256": "809b670229f98cf1868d6a9113d409b514dcf216eae541e030760a5bbe286463",
+  "size": 8399879,
+  "publishedAt": "2026-12-18T09:42:53.585Z"
 }

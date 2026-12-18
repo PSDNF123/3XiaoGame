@@ -119,16 +119,7 @@
     var branch = (meta.githubBranch || "main").trim();
     var ts = Date.now();
     var rawUrl = "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/version.json";
-    var sources = [
-      {
-        kind: "manifest",
-        url: "https://fastly.jsdelivr.net/gh/" + owner + "/" + repo + "@" + branch + "/version.json?t=" + ts
-      },
-      {
-        kind: "manifest",
-        url: "https://cdn.jsdelivr.net/gh/" + owner + "/" + repo + "@" + branch + "/version.json?t=" + ts
-      }
-    ];
+    var sources = [];
     var mirrors = Array.isArray(meta.mirrorPrefixes) ? meta.mirrorPrefixes : [];
     for (var i = 0; i < mirrors.length; i++) {
       var prefix = String(mirrors[i] || "").trim();
@@ -140,6 +131,14 @@
     sources.push({
       kind: "github_api",
       url: "https://api.github.com/repos/" + owner + "/" + repo + "/releases/latest"
+    });
+    sources.push({
+      kind: "manifest",
+      url: "https://fastly.jsdelivr.net/gh/" + owner + "/" + repo + "@" + branch + "/version.json?t=" + ts
+    });
+    sources.push({
+      kind: "manifest",
+      url: "https://cdn.jsdelivr.net/gh/" + owner + "/" + repo + "@" + branch + "/version.json?t=" + ts
     });
     return sources;
   }
@@ -481,10 +480,21 @@
       });
     }
 
-    /* 启动 3 秒后静默检查更新 */
-    window.setTimeout(function () {
+    /* 启动后立即自动检查更新，切回前台时也会定时复查 */
+    var lastAutoCheckAt = 0;
+    function runAutoCheck() {
+      var now = Date.now();
+      if (now - lastAutoCheckAt < 180000) return;
+      lastAutoCheckAt = now;
       checkForUpdates(false);
-    }, 3000);
+    }
+
+    window.setTimeout(runAutoCheck, 800);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        runAutoCheck();
+      }
+    });
   }
 
   window.XianxiaUpdater = {

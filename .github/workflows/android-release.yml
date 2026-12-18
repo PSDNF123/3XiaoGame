@@ -89,20 +89,30 @@ jobs:
       - name: Sync Capacitor Android assets
         run: npx cap sync android
 
-      - name: Prepare Android signing keystore (if configured)
+      - name: Prepare & verify Android signing keystore
         id: sign
         shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [[ -n "$KEYSTORE_B64" ]]; then
-            echo "$KEYSTORE_B64" | base64 --decode > "$GITHUB_WORKSPACE/android/release.keystore"
-            echo "keystore_path=$GITHUB_WORKSPACE/android/release.keystore" >> "$GITHUB_OUTPUT"
-            echo "Using permanent release keystore from GitHub Secrets."
-          else
-            echo "keystore_path=" >> "$GITHUB_OUTPUT"
-            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set. Falling back to debug signing key. Configure keystore secrets before public distribution so updates can overwrite-install."
+          echo "Checking GitHub Secrets status:"
+          echo "  ANDROID_KEYSTORE_BASE64   : $([[ -n "$KEYSTORE_B64" ]] && echo 'SET' || echo 'MISSING')"
+          echo "  ANDROID_KEYSTORE_PASSWORD : $([[ -n "$KEYSTORE_PASS" ]] && echo 'SET' || echo 'MISSING')"
+          echo "  ANDROID_KEY_ALIAS         : $([[ -n "$KEY_ALIAS" ]] && echo 'SET' || echo 'MISSING')"
+          echo "  ANDROID_KEY_PASSWORD      : $([[ -n "$KEY_PASS" ]] && echo 'SET' || echo 'MISSING')"
+
+          if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASS" || -z "$KEY_ALIAS" || -z "$KEY_PASS" ]]; then
+            echo "::error::Missing one or more required Android signing Secrets in Repository Settings -> Secrets and variables -> Actions. Refusing to build with an ephemeral debug keystore (which causes signature mismatch on updates)."
+            exit 1
           fi
+
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 --decode > "$GITHUB_WORKSPACE/android/release.keystore"
+          keytool -list -keystore "$GITHUB_WORKSPACE/android/release.keystore" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASS" >/dev/null
+          echo "Verified permanent release keystore successfully (alias=$KEY_ALIAS)."
+          echo "keystore_path=$GITHUB_WORKSPACE/android/release.keystore" >> "$GITHUB_OUTPUT"
 
       - name: Build Release APK
         working-directory: android
@@ -199,3 +209,4 @@ jobs:
             git commit -m "chore(release): update version.json to v${RELEASE_VERSION} [skip ci]"
             git push origin "HEAD:${DEFAULT_BRANCH}"
           fi
+          curl -sS -m 10 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${DEFAULT_BRANCH}/version.json" || true

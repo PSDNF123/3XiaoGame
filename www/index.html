@@ -5467,6 +5467,8 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      isolation: isolate;
+      contain: layout style;
       background: linear-gradient(180deg, #4D3225 0%, #4D3225 34%, #774E36 72%, #67412F 100%);
     }
 
@@ -5479,16 +5481,27 @@
       position: relative;
       margin: auto 0;
       overflow: hidden;
-      isolation: isolate;
-      background: #4D3225;
+      isolation: auto;
+      contain: style;
+      background: transparent !important;
     }
 
-    /* Background image locked 1:1 with stage coordinate system (top 85.5% of 1080x1920 matches all calibrated percentages) */
-    #lobby-shop-stage .shop-panoramic-bg {
-      width: 100% !important;
-      height: 100% !important;
+    /* Background image locked 1:1 to stage top/left/width (1080x2280: top 1641.6px matches all calibrated percentages; extended floor bleeds behind bottom nav) */
+    #lobby-panoramic-bg.shop-panoramic-bg {
+      position: absolute !important;
+      top: 0;
+      left: 0;
+      right: auto !important;
+      bottom: auto !important;
+      width: 100%;
+      height: auto !important;
+      min-height: 0;
       object-fit: cover !important;
       object-position: center top !important;
+      z-index: auto !important;
+      display: block;
+      pointer-events: none;
+      user-select: none;
     }
 
     /* === 2. Bind Facility Nameplates directly above each fridge/shelf & keep clear of 福 / 24H ornaments === */
@@ -5729,8 +5742,8 @@
 
       <!-- CENTRAL INTERACTIVE XIANXIA SHOP (Shared Locked-Ratio Scene Stage) -->
       <div id="lobby-scene-viewport" class="lobby-scene-viewport">
+      <img id="lobby-panoramic-bg" class="shop-panoramic-bg" src="assets/backgrounds/xianxia_shop_panoramic_bg.jpg" alt="逍遥仙货坊全景">
       <div id="lobby-shop-stage" class="lobby-shop-stage">
-        <img class="shop-panoramic-bg" src="assets/backgrounds/xianxia_shop_panoramic_bg.jpg" alt="逍遥仙货坊全景">
         <div class="shop-sunbeams-overlay" aria-hidden="true"></div>
 
         <!-- Dynamic Current Realm / Level Signboard Text -->
@@ -6331,8 +6344,19 @@
               lH = vpH;
               lW = lH * lobbyRatio;
             }
-            lobbyStage.style.width = Math.round(lW) + "px";
-            lobbyStage.style.height = Math.round(lH) + "px";
+            var rW = Math.round(lW);
+            var rH = Math.round(lH);
+            lobbyStage.style.width = rW + "px";
+            lobbyStage.style.height = rH + "px";
+            var lobbyBg = document.getElementById("lobby-panoramic-bg");
+            if (lobbyBg) {
+              var bgLeft = (vpW - rW) * 0.5;
+              var bgTop = (vpH - rH) * 0.5;
+              lobbyBg.style.left = bgLeft.toFixed(1) + "px";
+              lobbyBg.style.top = bgTop.toFixed(1) + "px";
+              lobbyBg.style.width = rW + "px";
+              lobbyBg.style.height = "auto";
+            }
           }
         }
 

@@ -1,7 +1,7 @@
 {
   "name": "xianxia-shop-app",
-  "version": "1.0.3",
-  "versionCode": 10003,
+  "version": "1.0.4",
+  "versionCode": 10004,
   "private": true,
   "description": "我在修仙界开小卖铺 - Android Capacitor 独立打包版（含性能优化与 GitHub 自动检查更新）",
   "scripts": {

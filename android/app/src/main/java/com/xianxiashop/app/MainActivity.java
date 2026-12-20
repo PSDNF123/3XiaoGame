@@ -20,6 +20,21 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final String JS_AUDIO_BACKGROUND =
+        "(function(){try{window.isAppBackground=true;"
+            + "if(window.__pfAppLifecycle){window.__pfAppLifecycle.background('native-pause');}"
+            + "}catch(e){}})();";
+    private static final String JS_AUDIO_FOREGROUND =
+        "(function(){try{"
+            + "if(window.__pfAppLifecycle){window.__pfAppLifecycle.foreground('native-resume');}"
+            + "}catch(e){}})();";
+    private static final String JS_AUDIO_SHUTDOWN =
+        "(function(){try{window.isAppBackground=true;"
+            + "if(window.__pfAppLifecycle){window.__pfAppLifecycle.shutdown('native-destroy');}"
+            + "var m=document.querySelectorAll('audio,video');"
+            + "for(var i=0;i<m.length;i++){try{m[i].pause();}catch(_){}}"
+            + "}catch(e){}})();";
+
     private long lastBackPressMs = 0L;
     private int lastSafeTopDp = -1;
     private int lastSafeBottomDp = -1;
@@ -45,6 +60,57 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         });
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        WebView webView = getBridgeWebView();
+        if (webView == null) return;
+        try {
+            // 先让前端立即挂起 AudioContext / 暂停 BGM，再冻结 WebView 的媒体与 JS 定时器
+            webView.evaluateJavascript(JS_AUDIO_BACKGROUND, null);
+            webView.onPause();
+            webView.pauseTimers();
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        WebView webView = getBridgeWebView();
+        if (webView == null) return;
+        try {
+            webView.onResume();
+            webView.resumeTimers();
+            webView.evaluateJavascript(JS_AUDIO_FOREGROUND, null);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        WebView webView = getBridgeWebView();
+        if (webView != null) {
+            try {
+                // 销毁前彻底停止音频：前端关闭 AudioContext，再暂停 WebView 媒体
+                webView.evaluateJavascript(JS_AUDIO_SHUTDOWN, null);
+                webView.onPause();
+                if (isFinishing()) {
+                    // 返回键退出 / 划掉任务：卸载页面，确保不会有残留音频线程继续发声
+                    webView.stopLoading();
+                    webView.loadUrl("about:blank");
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        super.onDestroy();
+    }
+
+    private WebView getBridgeWebView() {
+        if (getBridge() == null) return null;
+        return getBridge().getWebView();
     }
 
     @Override

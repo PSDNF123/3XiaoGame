@@ -2272,6 +2272,42 @@
     }
   }
   installAudioContextCloseGuard();
+  var trackedMediaElements = /* @__PURE__ */ new Set();
+  function installMediaElementTracker() {
+    if (typeof window === "undefined") return;
+    const win = window;
+    if (win.__pfMediaTrackerInstalled) return;
+    win.__pfMediaTrackerInstalled = true;
+    const proto = win.HTMLMediaElement && win.HTMLMediaElement.prototype;
+    if (!proto || typeof proto.play !== "function") return;
+    const origPlay = proto.play;
+    proto.play = function() {
+      trackedMediaElements.add(this);
+      const result = origPlay.apply(this, arguments);
+      if (win.isAppBackground === true) {
+        try {
+          this.pause();
+        } catch {
+        }
+      }
+      return result;
+    };
+  }
+  installMediaElementTracker();
+  function pauseAllMediaElements() {
+    const pauseEl = (el) => {
+      try {
+        if (el && !el.paused) el.pause();
+      } catch {
+      }
+    };
+    if (typeof document !== "undefined" && document.querySelectorAll) {
+      document.querySelectorAll("audio, video").forEach(pauseEl);
+    }
+    trackedMediaElements.forEach(pauseEl);
+    const pool = import_howler.Howler._html5AudioPool;
+    if (Array.isArray(pool)) pool.forEach(pauseEl);
+  }
   var SFX_LIST = [
     "scanner_beep",
     "coin_pop",
@@ -2323,6 +2359,9 @@
     sfxVolumeLevel = 8;
     lastNonZeroBgmVolume = 8;
     lastNonZeroSfxVolume = 8;
+    appBackground = false;
+    lifecycleToken = 0;
+    suspendPromise = null;
     constructor(initialBgmVolume = 8, initialSfxVolume = 8) {
       const clampedBgm = clampVolumeLevel(initialBgmVolume, 8);
       const clampedSfx = clampVolumeLevel(initialSfxVolume, 8);
@@ -2392,7 +2431,7 @@
       const gain = BGM_BASE_VOLUME * (this.bgmVolumeLevel / 10);
       this.bgm.volume(gain);
       this.bgm.mute(this.bgmVolumeLevel <= 0);
-      if (this.unlocked && !this.bgmPausedByUser) {
+      if (this.unlocked && !this.bgmPausedByUser && !this.appBackground) {
         if (this.bgmVolumeLevel > 0 && !this.bgm.playing()) {
           this.bgm.play();
         } else if (this.bgmVolumeLevel <= 0 && this.bgm.playing()) {
@@ -2411,7 +2450,7 @@
       }
     }
     play(key, rate = 1) {
-      if (this.sfxVolumeLevel <= 0 || !this.unlocked) return;
+      if (this.appBackground || this.sfxVolumeLevel <= 0 || !this.unlocked) return;
       const sound = this.sfx[key];
       if (!sound) return;
       const now = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -2435,6 +2474,92 @@
       if (rate !== 1) {
         sound.rate(Math.max(0.75, Math.min(1.6, rate)), id);
       }
+    }
+    isAppBackground() {
+      return this.appBackground;
+    }
+    /** App hidden / paused / closing: stop every sound and suspend the Web Audio engine. */
+    enterBackground() {
+      this.appBackground = true;
+      this.lifecycleToken++;
+      if (typeof window !== "undefined") window.isAppBackground = true;
+      const howlerAny = import_howler.Howler;
+      if (howlerAny._suspendTimer) {
+        clearTimeout(howlerAny._suspendTimer);
+        howlerAny._suspendTimer = null;
+      }
+      delete howlerAny._resumeAfterSuspend;
+      try {
+        this.bgm?.pause();
+      } catch {
+      }
+      for (const key of SFX_LIST) {
+        try {
+          this.sfx[key]?.stop();
+        } catch {
+        }
+      }
+      const howls = Array.isArray(howlerAny._howls) ? howlerAny._howls.slice() : [];
+      for (const howl of howls) {
+        if (howl === this.bgm) continue;
+        try {
+          if (howl.playing()) howl.stop();
+        } catch {
+        }
+      }
+      pauseAllMediaElements();
+      const ctx = howlerAny.ctx;
+      if (ctx && ctx.state !== "closed" && typeof ctx.suspend === "function") {
+        if (ctx.state !== "suspended") {
+          howlerAny.state = "suspending";
+          const done = () => {
+            howlerAny.state = "suspended";
+          };
+          this.suspendPromise = ctx.suspend().then(done, done);
+        } else {
+          howlerAny.state = "suspended";
+        }
+      }
+    }
+    /** App visible + focused again: resume Web Audio and the BGM according to the player's volume settings. */
+    exitBackground() {
+      if (!this.appBackground) {
+        this.ensureContextRunning();
+        return;
+      }
+      this.appBackground = false;
+      const token = ++this.lifecycleToken;
+      if (typeof window !== "undefined") window.isAppBackground = false;
+      const howlerAny = import_howler.Howler;
+      const finish = () => {
+        if (this.appBackground || token !== this.lifecycleToken) return;
+        howlerAny.state = "running";
+        this.applyBgmVolume();
+      };
+      const doResume = () => {
+        if (this.appBackground || token !== this.lifecycleToken) return;
+        const ctx = howlerAny.ctx;
+        if (ctx && ctx.state !== "running" && ctx.state !== "closed" && typeof ctx.resume === "function") {
+          ctx.resume().then(finish, finish);
+        } else {
+          finish();
+        }
+      };
+      (this.suspendPromise || Promise.resolve()).then(doResume, doResume);
+    }
+    /** Safety net for a user gesture in foreground: make sure the context is not left suspended. */
+    ensureContextRunning() {
+      if (this.appBackground) return;
+      const howlerAny = import_howler.Howler;
+      const ctx = howlerAny.ctx;
+      if (!ctx || ctx.state === "running" || ctx.state === "closed" || typeof ctx.resume !== "function") return;
+      const token = this.lifecycleToken;
+      const finish = () => {
+        if (this.appBackground || token !== this.lifecycleToken) return;
+        howlerAny.state = "running";
+        this.applyBgmVolume();
+      };
+      ctx.resume().then(finish, finish);
     }
     getBgmVolumeLevel() {
       return this.bgmVolumeLevel;
@@ -2514,6 +2639,115 @@
       }
     }
   };
+  function installAppLifecycleAudioGuard(audio) {
+    if (typeof window === "undefined" || typeof document === "undefined") return null;
+    const win = window;
+    if (win.__pfAppLifecycle) return win.__pfAppLifecycle;
+    win.isAppBackground = false;
+    let nativeActive = true;
+    let lastNativeForegroundAt = 0;
+    let shutDown = false;
+    const isHidden = () => document.visibilityState === "hidden" || document.hidden === true;
+    const pageHasFocus = () => {
+      try {
+        return typeof document.hasFocus !== "function" || document.hasFocus();
+      } catch {
+        return true;
+      }
+    };
+    const toBackground = (reason) => {
+      try {
+        audio.enterBackground(reason);
+      } catch {
+      }
+    };
+    const toForeground = (reason, trusted = false) => {
+      if (shutDown || isHidden()) return;
+      const nativeRecent = Date.now() - lastNativeForegroundAt < 5e3;
+      const isTrusted = trusted || nativeRecent;
+      if (!isTrusted && (!nativeActive || !pageHasFocus())) return;
+      try {
+        audio.exitBackground(reason);
+      } catch {
+      }
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (isHidden()) toBackground("visibilitychange");
+      else toForeground("visibilitychange");
+    });
+    win.addEventListener("pagehide", () => toBackground("pagehide"));
+    win.addEventListener("pageshow", () => toForeground("pageshow"));
+    win.addEventListener("blur", () => toBackground("blur"));
+    win.addEventListener("focus", () => toForeground("focus"));
+    document.addEventListener("freeze", () => toBackground("freeze"));
+    document.addEventListener("resume", () => toForeground("resume"));
+    const onUserGesture = () => {
+      if (shutDown || isHidden()) return;
+      if (audio.isAppBackground()) toForeground("user-gesture", true);
+      else audio.ensureContextRunning();
+    };
+    win.addEventListener("pointerdown", onUserGesture, { capture: true, passive: true });
+    win.addEventListener("touchstart", onUserGesture, { capture: true, passive: true });
+    try {
+      const capApp = win.Capacitor && win.Capacitor.Plugins && win.Capacitor.Plugins.App;
+      if (capApp && typeof capApp.addListener === "function") {
+        const safeAdd = (eventName, handler) => {
+          try {
+            const res = capApp.addListener(eventName, handler);
+            if (res && typeof res.catch === "function") res.catch(() => {
+            });
+          } catch {
+          }
+        };
+        safeAdd("appStateChange", (state) => {
+          const active = Boolean(state && state.isActive);
+          nativeActive = active;
+          if (active) {
+            lastNativeForegroundAt = Date.now();
+            toForeground("appStateChange", true);
+          } else {
+            toBackground("appStateChange");
+          }
+        });
+        safeAdd("pause", () => {
+          nativeActive = false;
+          toBackground("capacitor-pause");
+        });
+        safeAdd("resume", () => {
+          nativeActive = true;
+          lastNativeForegroundAt = Date.now();
+          toForeground("capacitor-resume", true);
+        });
+      }
+    } catch {
+    }
+    const api = {
+      background(reason = "native") {
+        nativeActive = false;
+        toBackground(reason);
+      },
+      foreground(reason = "native") {
+        nativeActive = true;
+        lastNativeForegroundAt = Date.now();
+        toForeground(reason, true);
+      },
+      shutdown(reason = "native-destroy") {
+        shutDown = true;
+        nativeActive = false;
+        toBackground(reason);
+        try {
+          audio.dispose();
+        } catch {
+        }
+      },
+      isBackground() {
+        return audio.isAppBackground();
+      }
+    };
+    win.__pfAppLifecycle = api;
+    if (isHidden()) toBackground("initial-hidden");
+    return api;
+  }
 
   // src/data.ts
   var ITEMS = [
@@ -12176,6 +12410,7 @@
     const initialSfxVolume = loadSfxVolume();
     saveData.muted = initialBgmVolume === 0 && initialSfxVolume === 0;
     const audio = new AudioManager(initialBgmVolume, initialSfxVolume);
+    installAppLifecycleAudioGuard(audio);
     const scene = new GameScene();
     let pausedByHost = false;
     let pendingFirstRunTutorial = false;

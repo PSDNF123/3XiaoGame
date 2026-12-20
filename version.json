@@ -1,16 +1,16 @@
 {
-  "version": "1.0.4",
-  "versionCode": 10004,
-  "notes": "chore: extend lobby floor bg & bump version",
-  "apkUrl": "https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.4/XianxiaShop-v1.0.4.apk",
+  "version": "1.0.5",
+  "versionCode": 10005,
+  "notes": "fix: 修复退到后台或关闭游戏后仍在后台播放声音的问题（前端退后台自动挂起音频与音效，Android 原生生命周期兜底暂停 WebView）",
+  "apkUrl": "https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.5/XianxiaShop-v1.0.5.apk",
   "mirrorUrls": [
-    "https://gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.4/XianxiaShop-v1.0.4.apk",
-    "https://gh-proxy.org/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.4/XianxiaShop-v1.0.4.apk",
-    "https://edgeone.gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.4/XianxiaShop-v1.0.4.apk",
-    "https://wget.la/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.4/XianxiaShop-v1.0.4.apk"
+    "https://gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.5/XianxiaShop-v1.0.5.apk",
+    "https://gh-proxy.org/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.5/XianxiaShop-v1.0.5.apk",
+    "https://edgeone.gh-proxy.com/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.5/XianxiaShop-v1.0.5.apk",
+    "https://wget.la/https://github.com/PSDNF123/3XiaoGame/releases/download/v1.0.5/XianxiaShop-v1.0.5.apk"
   ],
-  "releaseUrl": "https://github.com/PSDNF123/3XiaoGame/releases/tag/v1.0.4",
-  "sha256": "4630fda0138363d8f99127a6f86ff527fd3c57926a6fab10d3e23272023150b5",
-  "size": 8346301,
-  "publishedAt": "2026-12-19T09:52:20.732Z"
+  "releaseUrl": "https://github.com/PSDNF123/3XiaoGame/releases/tag/v1.0.5",
+  "sha256": "f1af587ee0c66777fade3539d658c532b6a8248d626461c11277d62b25bc2b36",
+  "size": 8348543,
+  "publishedAt": "2026-12-20T06:58:44.613Z"
 }
